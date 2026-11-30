@@ -8,93 +8,100 @@
  *          ./ICA29 overfill (test overfilling the buffer)
  ****************************************/
 
-#define _POSIX_C_SOURCE 200809L
 #include <stdio.h>
-#include <stdlib.h>
-#include <fcntl.h>
-#include <sys/mman.h>
-#include <semaphore.h>
-#include <unistd.h>
-#include <sys/wait.h>
+#include <stdbool.h>
 #include <math.h>
-#include <time.h>
-#include <errno.h>
-#include <signal.h>
-#include <string.h>
 
-#define BUFFER_SIZE 20
+#define BUFFER_SIZE 5
 #define NUM_ITEMS 50
 
+typedef struct {
+    double buffer[BUFFER_SIZE];
+    int head;
+    int tail;
+    int count;
+} CircularBuffer;
 
-double *buffer[BUFFER_SIZE];
+/**************************************************8 */
 
-int index = 0;
-
-sem_t buffer_wait;
-
-sem_init(&shared_memory->buffer_wait, 1, BUFFER_SIZE);
-
-
-int sleep_time = 2;
-
-void random_sleep(double base_seconds) {
-    double factor = 0.9 + 0.2 * ((double)rand() / RAND_MAX);
-    double duration = base_seconds * factor;
-    struct timespec ts;
-    ts.tv_sec  = (time_t)duration;
-    ts.tv_nsec = (long)((duration - ts.tv_sec) * 1e9);
-    nanosleep(&ts, NULL);
+int add_ten(double x) {
+    x = x + 10.0;
+    return x;
 }
 
-void init_values(double *x){
-    //adds i to buffer
-    if(index < BUFFER_SIZE){
-    buffer[index] = *x;
+int square(double x) {
+    x = (x * x);
+    //random_sleep(1.0);
+    return x;
+}
+
+int square_root(double x) {
+    x = sqrt(x);
+    //random_sleep(2.0);
+    return x;
+}
+
+/**************************************************** */
+
+void initBuffer(CircularBuffer *buffer) {
+    buffer->head = 0;
+    buffer->tail = 0;
+    buffer->count = 0;
+}
+
+bool isFull(CircularBuffer *buffer) {
+    return buffer->count == BUFFER_SIZE;
+}
+
+bool isEmpty(CircularBuffer *buffer) {
+    return buffer->count == 0;
+}
+
+void enqueue(CircularBuffer *buffer, double item) {
+    if (isFull(buffer)) {
+        printf("Buffer is full! Overwriting oldest data.\n");
+        buffer->tail = (buffer->tail + 1) % BUFFER_SIZE;
+    } else {
+        buffer->count++;
     }
-    index++;
+    buffer->buffer[buffer->head] = item;
+    buffer->head = (buffer->head + 1) % BUFFER_SIZE;
 }
 
-void add_ten(double *x) {
-    *x = *x + 10.0;
+double deque(CircularBuffer *buffer) {
+    if (isEmpty(buffer)) {
+        printf("Buffer is empty!\n");
+        return -1;
+    }
+    double item = buffer->buffer[buffer->tail];
+    buffer->tail = (buffer->tail + 1) % BUFFER_SIZE;
+    buffer->count--;
+    return item;
 }
 
-void square(double *x) {
-    *x = (*x * *x);
-    random_sleep(1.0);
-}
+int main() {
+    CircularBuffer buffer;
+    initBuffer(&buffer);
 
-void square_root(double *x) {
-    *x = sqrt(*x);
-    random_sleep(2.0);
-}
+    /********************************************** */
+    for(int i = 0; i < NUM_ITEMS; i++){
+        if(isEmpty(&buffer)){
+            i--;
+            continue;
+        }
+        printf("init value: %d\n", i);
 
-
-int main(void){ 
-    pthread_t thread1;
-    pthread_t thread2;
-    pthread_t thread3;
-
-    pthread_create(&thread1, NULL, add_ten, &buffer);
-    pthread_create(&thread2, NULL, square, &buffer);
-    pthread_create(&thread3, NULL, square_root, &buffer);
-
-
-    for(int i = 1; i <= NUM_ITEMS; i++) {
-
-        sem_wait(&buffer_wait);
+        double curr_ten = add_ten((double)i);
+        printf("curr_ten: %f\n", curr_ten);
+        enqueue(&buffer, curr_ten);
         
-        pthread_join(&thread1, NULL, add_ten(i), &buffer);
-        sem_wait(&buffer_wait);
-        pthread_join(&thread2, NULL, square(i), &buffer);
-        sem_wait(&buffer_wait);
-        pthread_join(&thread3, NULL, square_root(i), &buffer);
-        
-        sem_post(&buffer_wait)
+        double curr_square = square(deque(&buffer));
+        printf("curr_square: %F\n", curr_square);
+        enqueue(&buffer, curr_square);
 
+        double curr_square_root = square_root(deque(&buffer));
+        printf("curr_square_root: %F\n", curr_square_root);
     }
 
-
-    return;
-}
-
-
+    return 0;
+}   
