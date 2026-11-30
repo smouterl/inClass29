@@ -48,13 +48,21 @@ void square_root(double *x) {
 }
 
 
-int main(void){
+int main(void){ 
+    pthread_t thread1;
+    pthread_t thread2;
+    pthread_t thread3;
+
+    pthread_create(&thread1, NULL, add_ten, &buffer);
+    pthread_create(&thread2, NULL, square, &buffer);
+    pthread_create(&thread3, NULL, square_root, &buffer);
+
 
     for(int i = 1; i <= NUM_ITEMS; i++) {
 
-        and_ten(i);
-        square(i);
-        square_root(i);
+       pthread_join(&thread1, NULL, add_ten(i), &buffer);
+       pthread_join(&thread2, NULL, square(i), &buffer);
+       pthread_join(&thread3, NULL, square_root(i), &buffer);
 
     }
 
