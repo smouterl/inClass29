@@ -73,6 +73,79 @@ void put(SharedMemory *buffer, double value) {
     }
 }
 
+int test_buffer_overfill(SharedMemory *buffer)
+{
+    const double extra = 999.0;
+
+    for (int i = 0; i < BUFFER_SIZE; i++) {
+        put(buffer, (double)i);
+        wait_for(&buffer->squared);
+    }
+    fflush(stdout);
+    pid_t writer = fork();
+    if (writer == -1) {
+        perror("fork");
+        return EXIT_FAILURE;
+    }
+    if (writer == 0) {
+        put(buffer, extra);
+        _exit(EXIT_SUCCESS);
+    }
+    int passed = 0;
+    int result;
+    struct timespec deadline;
+    if (clock_gettime(CLOCK_REALTIME, &deadline) == -1) {
+        perror("clock_gettime");
+        goto cleanup;
+    }
+    deadline.tv_sec++;
+    do {
+        result = sem_timedwait(&buffer->squared, &deadline);
+    } while (result == -1 && errno == EINTR);
+
+    if (result == 0 || errno != ETIMEDOUT) {
+        goto cleanup;
+    }
+    for (int i = 0; i < BUFFER_SIZE; i++) {
+        if (buffer->values[i] != (double)i) {
+            goto cleanup;
+        }
+    }
+    /* Simulate the consumer releasing the oldest slot. */
+    if (sem_post(&buffer->empty) == -1) {
+        perror("sem_post");
+        goto cleanup;
+    }
+    if (clock_gettime(CLOCK_REALTIME, &deadline) == -1) {
+        perror("clock_gettime");
+        goto cleanup;
+    }
+    deadline.tv_sec += 2;
+    do {
+        result = sem_timedwait(&buffer->squared, &deadline);
+    } while (result == -1 && errno == EINTR);
+    passed = result == 0 && buffer->values[0] == extra;
+    for (int i = 1; passed && i < BUFFER_SIZE; i++) {
+        passed = buffer->values[i] == (double)i;
+    }
+cleanup:
+    if (!passed) {
+        kill(writer, SIGKILL);
+    }
+
+    int status;
+    pid_t waited;
+    do {
+        waited = waitpid(writer, &status, 0);
+    } while (waited == -1 && errno == EINTR);
+
+    passed = passed && waited == writer &&
+             WIFEXITED(status) && WEXITSTATUS(status) == EXIT_SUCCESS;
+
+    puts(passed ? "Buffer overfill test passed" : "Buffer overfill test failed");
+    return passed ? EXIT_SUCCESS : EXIT_FAILURE;
+}
+
 /* Process 3 reads a value after Process 2 has added 10.
  * The parent releases the slot after finishing its calculation.
  */
@@ -149,6 +222,11 @@ int main(int argc, char *argv[]) {
         perror("sem_init");
         munmap(shm_addr, sizeof(*shm_addr));
         return EXIT_FAILURE;
+    }
+    if(argc > 1 && strcmp(argv[1], "overfill") == 0){
+        if ((test_buffer_overfill(shm_addr)) != EXIT_SUCCESS){
+             return EXIT_FAILURE;
+        }
     }
 
     // PROCESS 1: SQUARE
