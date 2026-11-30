@@ -66,7 +66,7 @@ static void *add_ten(void *arg) {
     for (int i = 0; i < NUM_ITEMS; i++) {
         int slot = i % BUFFER_SIZE;
         wait_for(&squared_ready);
-        random_sleep(1.0);
+        random_sleep(2.0);
         buffer[slot] += 10.0;
         sem_post(&added_ready);
     }
@@ -78,7 +78,7 @@ static void *square_root(void *arg) {
     for (int i = 0; i < NUM_ITEMS; i++) {
         int slot = i % BUFFER_SIZE;
         wait_for(&added_ready);
-        random_sleep(1.0);
+        random_sleep(3.0);
         printf("Result: item %d -> %.4f\n", i + 1, sqrt(buffer[slot]));
         sem_post(&empty);
     }
