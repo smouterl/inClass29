@@ -25,16 +25,9 @@
 #define BUFFER_SIZE 20
 #define NUM_ITEMS 50
 
-typedef struct {
-    double buffer[BUFFER_SIZE];
 
-    int head;
-    int tail;
-    int count;
+double *buffer[BUFFER_SIZE];
 
-} buffer_maybe;
-
-double *buffer[20];
 int index = 0;
 
 sem_t buffer_wait;
@@ -44,7 +37,14 @@ sem_init(&shared_memory->buffer_wait, 1, BUFFER_SIZE);
 
 int sleep_time = 2;
 
-
+void random_sleep(double base_seconds) {
+    double factor = 0.9 + 0.2 * ((double)rand() / RAND_MAX);
+    double duration = base_seconds * factor;
+    struct timespec ts;
+    ts.tv_sec  = (time_t)duration;
+    ts.tv_nsec = (long)((duration - ts.tv_sec) * 1e9);
+    nanosleep(&ts, NULL);
+}
 
 void init_values(double *x){
     //adds i to buffer
@@ -56,15 +56,6 @@ void init_values(double *x){
 
 void add_ten(double *x) {
     *x = *x + 10.0;
-}
-
-void random_sleep(double base_seconds) {
-    double factor = 0.9 + 0.2 * ((double)rand() / RAND_MAX);
-    double duration = base_seconds * factor;
-    struct timespec ts;
-    ts.tv_sec  = (time_t)duration;
-    ts.tv_nsec = (long)((duration - ts.tv_sec) * 1e9);
-    nanosleep(&ts, NULL);
 }
 
 void square(double *x) {
@@ -90,10 +81,15 @@ int main(void){
 
     for(int i = 1; i <= NUM_ITEMS; i++) {
 
+        sem_wait(&buffer_wait);
         
         pthread_join(&thread1, NULL, add_ten(i), &buffer);
+        sem_wait(&buffer_wait);
         pthread_join(&thread2, NULL, square(i), &buffer);
+        sem_wait(&buffer_wait);
         pthread_join(&thread3, NULL, square_root(i), &buffer);
+        
+        sem_post(&buffer_wait)
 
     }
 
