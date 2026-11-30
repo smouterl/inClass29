@@ -5,6 +5,7 @@
  * Build:   make
  * Run:     ./ICA29          (random timing: 1 second +/- 10%)
  *          ./ICA29 burst    (also simulate bursts of fast/slow work)
+ *          ./ICA29 overfill (test overfilling the buffer)
  ****************************************/
 
 #define _POSIX_C_SOURCE 200809L
@@ -34,6 +35,7 @@ typedef struct {
 } buffer_maybe;
 
 double *buffer[20];
+int index = 0;
 
 sem_t buffer_wait;
 
@@ -42,22 +44,37 @@ sem_init(&shared_memory->buffer_wait, 1, BUFFER_SIZE);
 
 int sleep_time = 2;
 
+
+
 void init_values(double *x){
     //adds i to buffer
+    if(index < BUFFER_SIZE){
+    buffer[index] = *x;
+    }
+    index++;
 }
 
 void add_ten(double *x) {
     *x = *x + 10.0;
 }
 
+void random_sleep(double base_seconds) {
+    double factor = 0.9 + 0.2 * ((double)rand() / RAND_MAX);
+    double duration = base_seconds * factor;
+    struct timespec ts;
+    ts.tv_sec  = (time_t)duration;
+    ts.tv_nsec = (long)((duration - ts.tv_sec) * 1e9);
+    nanosleep(&ts, NULL);
+}
+
 void square(double *x) {
     *x = (*x * *x);
-    sleep(1);
+    random_sleep(1.0);
 }
 
 void square_root(double *x) {
     *x = sqrt(*x);
-    sleep(2);
+    random_sleep(2.0);
 }
 
 
