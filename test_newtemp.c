@@ -1,7 +1,6 @@
 /****************************************
  * Filename: newtemp.c
  * Description: three calculation threads sharing one circular buffer
- * Based on Bob Turney's shared-memory and semaphore example
  * Build: make
  * Run:   ./ICA29        (random timing)
  *        ./ICA29 burst  (fast arrivals for the first 25 items)
