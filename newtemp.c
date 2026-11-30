@@ -24,6 +24,15 @@
 #define BUFFER_SIZE 20
 #define NUM_ITEMS 50
 
+typedef struct {
+    double buffer[BUFFER_SIZE];
+
+    int head;
+    int tail;
+    int count;
+
+} buffer_maybe;
+
 double *buffer[20];
 
 sem_t buffer_wait;
@@ -64,9 +73,10 @@ int main(void){
 
     for(int i = 1; i <= NUM_ITEMS; i++) {
 
-       pthread_join(&thread1, NULL, add_ten(i), &buffer);
-       pthread_join(&thread2, NULL, square(i), &buffer);
-       pthread_join(&thread3, NULL, square_root(i), &buffer);
+        
+        pthread_join(&thread1, NULL, add_ten(i), &buffer);
+        pthread_join(&thread2, NULL, square(i), &buffer);
+        pthread_join(&thread3, NULL, square_root(i), &buffer);
 
     }
 
