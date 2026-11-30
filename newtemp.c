@@ -35,7 +35,9 @@ typedef struct {
 
 } SharedMemory;
 
-
+int init_buffer_wait(SharedMemory *shared_memory) {
+    return sem_init(&shared_memory->buffer_wait, 1, BUFFER_SIZE);
+}
 
 int sleep_time = 2;
 
