@@ -58,9 +58,9 @@ int main(void){
 
     for(int i = 1; i <= NUM_ITEMS; i++) {
 
-        and_ten(i)
-        square(i)
-        square_root(i)
+        and_ten(i);
+        square(i);
+        square_root(i);
 
     }
 
