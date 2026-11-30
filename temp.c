@@ -22,7 +22,7 @@
 #include <string.h>
 
 #define BUFFER_SIZE 20
-#define NUM_ITEMS 5
+#define NUM_ITEMS 50
 
 typedef struct {
     double values[BUFFER_SIZE];
@@ -64,9 +64,18 @@ void wait_for(sem_t *sem) {
 
 void put(Buffer *buffer, double value) {
     wait_for(&buffer->empty);
+
     buffer->values[buffer->write_index] = value;
-    buffer->write_index = (buffer->write_index + 1) % BUFFER_SIZE;
+    buffer->write_index =
+        (buffer->write_index + 1) % BUFFER_SIZE;
+
     sem_post(&buffer->filled);
+
+    int count;
+    sem_getvalue(&buffer->filled, &count);
+
+    printf("Buffer occupancy: %d/%d\n",
+           count, BUFFER_SIZE);
 }
 
 double get(Buffer *buffer) {
@@ -92,19 +101,21 @@ void work_delay(int stage, int item, int burst) {
     while (nanosleep(&delay, &delay) == -1 && errno == EINTR) { }
 }
 
-int main(void) {
+int main(int argc, char *argv[]) {
     char shm_name[64];
     int shm_fd;
     SharedMemory *shm_addr;
     pid_t pid1, pid2;
     // variability in incoming values
-    int burst = 2;
+    int burst = (argc > 1 && strcmp(argv[1], "burst") == 0);
     int status1, status2;
 
 
     /* A unique name avoids interfering with another run of this program. */
     snprintf(shm_name, sizeof(shm_name), "/ica29_%ld", (long)getpid());
     shm_fd = shm_open(shm_name, O_CREAT | O_EXCL | O_RDWR, 0600);
+
+    //ERROR CHECKING
     if (shm_fd == -1) {
         perror("shm_open");
         return EXIT_FAILURE;
@@ -115,8 +126,7 @@ int main(void) {
         shm_unlink(shm_name);
         return EXIT_FAILURE;
     }
-    shm_addr = mmap(NULL, sizeof(SharedMemory), PROT_READ | PROT_WRITE,
-                    MAP_SHARED, shm_fd, 0);
+    shm_addr = mmap(NULL, sizeof(SharedMemory), PROT_READ | PROT_WRITE, MAP_SHARED, shm_fd, 0);
     close(shm_fd);
     shm_unlink(shm_name); // memory mapping available for both children
     if (shm_addr == MAP_FAILED) {
@@ -186,8 +196,7 @@ int main(void) {
 
 
     // removes and destroys for memory 
-    if (waitpid(pid1, &status1, 0) == -1 ||
-        waitpid(pid2, &status2, 0) == -1) {
+    if (waitpid(pid1, &status1, 0) == -1 || waitpid(pid2, &status2, 0) == -1) {
         perror("waitpid");
         return EXIT_FAILURE;
     }
@@ -197,8 +206,6 @@ int main(void) {
     sem_destroy(&shm_addr->buffer2.filled);
     munmap(shm_addr, sizeof(*shm_addr));
 
-    return (WIFEXITED(status1) && WEXITSTATUS(status1) == 0 &&
-            WIFEXITED(status2) && WEXITSTATUS(status2) == 0)
-               ? EXIT_SUCCESS : EXIT_FAILURE;
+    return (WIFEXITED(status1) && WEXITSTATUS(status1) == 0 && WIFEXITED(status2) && WEXITSTATUS(status2) == 0)? EXIT_SUCCESS : EXIT_FAILURE;
 }
  
