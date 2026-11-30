@@ -1,23 +1,23 @@
-# Shared-buffer timing demo
+# In-Class Activity 29, Implementation 5
 
-This program demonstrates a bounded, thread-safe FIFO shared by a producer and
-a consumer. The buffer holds up to 20 items; when it is full, the producer waits
-for space instead of dropping items. The consumer begins after a 3-second
-initial latency, then removes or reports an empty result once per second.
-
-The producer timing mode is selectable:
-
-- `random`: item intervals are uniformly selected from 0.9 to 1.1 seconds.
-- `burst`: intervals alternate between 0.5 seconds for 10 items and 1.5 seconds
-  for the next 10 items.
+Three processes share one 20-slot circular buffer. The first process squares
+each input and writes it into an empty slot. The second adds 10 in the same
+slot. The third takes the square root and frees the slot after printing the
+result. Shared semaphores track empty slots, squared values, and values ready
+for the final stage. When all 20 slots are occupied, the first process waits.
 
 ## Build and run
 
 ```sh
-gcc -std=c11 -Wall -Wextra -Wpedantic -pthread ICA29.c -lm -o buffer_demo
-./buffer_demo random 30
-./buffer_demo burst 30
+make
+./ICA29
+./ICA29 burst
 ```
 
-The duration is in seconds and defaults to 30. Each consumer result includes
-elapsed time and the remaining buffer occupancy.
+`make` builds `ICA29` from `temp.c`. Each run processes 50 items and prints
+buffer occupancy as items are added.
+
+- `./ICA29` uses random work delays of 0.9 to 1.1 seconds in all three stages.
+- `./ICA29 burst` uses those same delays except on items 6 through 15. During
+  those items, the square stage takes 0.3 seconds per item and the add-10 stage
+  takes 1.8 seconds per item, so work accumulates in the shared buffer.

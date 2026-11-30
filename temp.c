@@ -1,9 +1,9 @@
 
 /****************************************
- * Filename: ICA29.c
+ * Filename: temp.c
  * Description: three-process pipeline with one buffer for variable timing
  * Based on Bob Turney's shared-memory and semaphore example
- * Compile: gcc -Wall -Wextra -o ICA29 ICA29.c -pthread -lrt -lm
+ * Build:   make
  * Run:     ./ICA29          (random timing: 1 second +/- 10%)
  *          ./ICA29 burst    (also simulate bursts of fast/slow work)
  ****************************************/
