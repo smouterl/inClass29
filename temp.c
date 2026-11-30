@@ -63,15 +63,13 @@ void put(SharedMemory *buffer, double value) {
     wait_for(&buffer->empty);
 
     buffer->values[buffer->write_index] = value;
-    buffer->write_index =
-        (buffer->write_index + 1) % BUFFER_SIZE;
+    buffer->write_index = (buffer->write_index + 1) % BUFFER_SIZE;
 
     sem_post(&buffer->squared);
 
     int count;
     if (sem_getvalue(&buffer->empty, &count) == 0) {
-        printf("Buffer occupancy: %d/%d\n",
-               BUFFER_SIZE - count, BUFFER_SIZE);
+        printf("Buffer occupancy: %d/%d\n", BUFFER_SIZE - count, BUFFER_SIZE);
     }
 }
 
@@ -84,8 +82,7 @@ double get(SharedMemory *buffer) {
     wait_for(&buffer->added);
 
     value = buffer->values[buffer->read_index];
-    buffer->read_index =
-        (buffer->read_index + 1) % BUFFER_SIZE;
+    buffer->read_index = (buffer->read_index + 1) % BUFFER_SIZE;
 
     return value;
 }
@@ -134,8 +131,7 @@ int main(int argc, char *argv[]) {
         return EXIT_FAILURE;
     }
 
-    shm_addr = mmap(NULL, sizeof(SharedMemory), PROT_READ | PROT_WRITE,
-                    MAP_SHARED, shm_fd, 0);
+    shm_addr = mmap(NULL, sizeof(SharedMemory), PROT_READ | PROT_WRITE, MAP_SHARED, shm_fd, 0);
 
     close(shm_fd);
     shm_unlink(shm_name);
@@ -148,10 +144,8 @@ int main(int argc, char *argv[]) {
     memset(shm_addr, 0, sizeof(*shm_addr));
 
     /* pshared = 1: these semaphores are shared between processes. */
-    if (sem_init(&shm_addr->empty, 1, BUFFER_SIZE) == -1 ||
-        sem_init(&shm_addr->squared, 1, 0) == -1 ||
-        sem_init(&shm_addr->added, 1, 0) == -1) {
-
+    if (sem_init(&shm_addr->empty, 1, BUFFER_SIZE) == -1 || sem_init(&shm_addr->squared, 1, 0) == -1 || sem_init(&shm_addr->added, 1, 0) == -1) {
+        
         perror("sem_init");
         munmap(shm_addr, sizeof(*shm_addr));
         return EXIT_FAILURE;
