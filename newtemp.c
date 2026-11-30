@@ -33,6 +33,10 @@ sem_init(&shared_memory->buffer_wait, 1, BUFFER_SIZE);
 
 int sleep_time = 2;
 
+void init_values(double *x){
+    //adds i to buffer
+}
+
 void add_ten(double *x) {
     *x = *x + 10.0;
 }
