@@ -2,7 +2,7 @@ CC = gcc
 CFLAGS = -Wall -Wextra -pthread
 LDLIBS = -pthread -lrt -lm
 
-ICA29: temp.c
+ICA29: newtemp.c
 	$(CC) $(CFLAGS) -o $@ $< $(LDLIBS)
 
 .PHONY: clean
