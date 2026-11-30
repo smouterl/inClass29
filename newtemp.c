@@ -85,7 +85,8 @@ int main() {
 
     /********************************************** */
     for(int i = 0; i < NUM_ITEMS; i++){
-        if(isEmpty(&buffer)){
+        printf("this happend\n");
+        if(isFull(&buffer)){
             i--;
             continue;
         }
