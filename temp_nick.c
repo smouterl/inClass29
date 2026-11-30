@@ -6,6 +6,7 @@
  * Build:   make
  * Run:     ./ICA29          (random timing: 1 second +/- 10%)
  *          ./ICA29 burst    (also simulate bursts of fast/slow work)
+ *          ./ICA29 overfill
  ****************************************/
 
 #define _POSIX_C_SOURCE 200809L
@@ -104,7 +105,7 @@ int test_buffer_overfill(SharedMemory *buffer)
     } while (result == -1 && errno == EINTR);
 
     if (result == 0 || errno != ETIMEDOUT) {
-        goto cleanup;
+        got o cleanup;
     }
     for (int i = 0; i < BUFFER_SIZE; i++) {
         if (buffer->values[i] != (double)i) {
