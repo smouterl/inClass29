@@ -32,8 +32,10 @@ typedef struct {
     int read_index;
 
     sem_t buffer_wait;
-    
+
 } SharedMemory;
+
+
 
 int sleep_time = 2;
 
@@ -51,5 +53,19 @@ void square_root(double *x) {
     sleep(2);
 }
 
+
+int main(void){
+
+    for(int i = 1; i <= NUM_ITEMS; i++) {
+
+        and_ten(i)
+        square(i)
+        square_root(i)
+
+    }
+
+
+    return;
+}
 
 
