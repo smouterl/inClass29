@@ -24,20 +24,12 @@
 #define BUFFER_SIZE 20
 #define NUM_ITEMS 50
 
-typedef struct {
-    double values[BUFFER_SIZE];
+double *buffer[20];
 
-    int write_index;
-    int add_index;
-    int read_index;
+sem_t buffer_wait;
 
-    sem_t buffer_wait;
+sem_init(&shared_memory->buffer_wait, 1, BUFFER_SIZE);
 
-} SharedMemory;
-
-int init_buffer_wait(SharedMemory *shared_memory) {
-    return sem_init(&shared_memory->buffer_wait, 1, BUFFER_SIZE);
-}
 
 int sleep_time = 2;
 
